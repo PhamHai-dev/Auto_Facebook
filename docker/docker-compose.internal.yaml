@@ -1,0 +1,85 @@
+# Internal self-hosted deployment & verification compose overlay.
+# Keeps upstream docker-compose.yaml and docker/docker-compose.dev.yaml unmodified.
+#
+# Usage (from repo root):
+#   docker compose -f docker/docker-compose.dev.yaml -f docker/docker-compose.internal.yaml --profile jobs up -d
+#
+# Ports exposed on host:
+#   - 4200 -> Next.js frontend
+#   - 3001 -> NestJS backend API (mapped from internal :3000 to avoid host :3000 conflict)
+#   - 5432 -> PostgreSQL 17
+#   - 6379 -> Redis 7
+#   - 8288 -> Inngest dev server UI & event API
+
+name: postmill-app
+
+services:
+  postmill-app:
+    image: postmill-dev-live:local
+    container_name: postmill-app
+    restart: unless-stopped
+    working_dir: /app
+    env_file:
+      - ../.env
+    environment:
+      FB_COLLECTOR_URL: "http://postmill-fb-collector:8091"
+      FB_COLLECTOR_SECRET: "${FB_COLLECTOR_SECRET:?FB_COLLECTOR_SECRET must be set in .env}"
+    command: ["bash", "-lc", "mkdir -p /uploads && tail -f /dev/null"]
+    ports:
+      - "3001:3000"
+      - "4200:4200"
+    volumes:
+      - ..:/app
+      - app-node-modules-root:/app/node_modules
+      - app-node-modules-backend:/app/apps/backend/node_modules
+      - app-node-modules-commands:/app/apps/commands/node_modules
+      - app-node-modules-extension:/app/apps/extension/node_modules
+      - app-node-modules-frontend:/app/apps/frontend/node_modules
+      - app-node-modules-sdk:/app/apps/sdk/node_modules
+      - app-node-modules-helpers:/app/libraries/helpers/node_modules
+      - app-node-modules-nestjs:/app/libraries/nestjs-libraries/node_modules
+      - app-node-modules-react-shared:/app/libraries/react-shared-libraries/node_modules
+      - app-frontend-next:/app/apps/frontend/.next
+      - postmill-uploads:/uploads
+    networks:
+      - postmill-network
+    depends_on:
+      - postmill-postgres
+      - postmill-redis
+      - postmill-fb-collector
+
+  postmill-fb-collector:
+    build:
+      context: ../tools/fb-collector
+      dockerfile: Dockerfile
+    container_name: postmill-fb-collector
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    cpus: 1.0
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    environment:
+      FB_COLLECTOR_STATE_DIR: "/state"
+      FB_COLLECTOR_SECRET: "${FB_COLLECTOR_SECRET:?FB_COLLECTOR_SECRET must be set in .env}"
+      FB_COLLECTOR_MAX_CONCURRENCY: "2"
+    volumes:
+      - fb-collector-state:/state
+    networks:
+      - postmill-network
+
+volumes:
+  fb-collector-state:
+  app-node-modules-root:
+  app-node-modules-backend:
+  app-node-modules-commands:
+  app-node-modules-extension:
+  app-node-modules-frontend:
+  app-node-modules-sdk:
+  app-node-modules-helpers:
+  app-node-modules-nestjs:
+  app-node-modules-react-shared:
+  app-frontend-next:
+  postmill-uploads:

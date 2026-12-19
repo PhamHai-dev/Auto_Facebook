@@ -1,0 +1,147 @@
+:root {
+  .dark {
+    --new-back-drop: #020617;
+    --new-settings: #1e293b;
+    --new-border: #1e293b;
+    --new-bgColor: #0b1120;
+    --new-bgColorInner: #0f172a;
+    --studio-bg: #0a0f1f;
+    --studio-border: #2a3450;
+    --new-sep: #334155;
+    --new-bgLineColor: #1e293b;
+    --new-textItemFocused: #e0e7ff;
+    --new-textItemBlur: #94a3b8;
+    --new-boxFocused: #1e1b4b;
+    --new-textColor: 248 250 252;
+    --new-blockSeparator: #1e293b;
+    --new-btn-simple: #1e293b;
+    --new-btn-text: #f8fafc;
+    --new-btn-primary: #4f46e5;
+    --new-btn-primary-hover: #6366f1;
+    /* Accessible accent text for subtle btnPrimary/15 chips on dark surfaces (AA > 6:1). */
+    --new-btn-primary-accent: #a5b4fc;
+    /* Theme-aware danger/error text for dark surfaces. */
+    --new-danger-text: #f87171;
+    --new-ai-btn: #8b5cf6;
+    --new-ai-accent: #c4b5fd;
+    --new-promo: #a855f7;
+    --new-badge: #e11d48;
+    --new-priority-high: #f87171;
+    --new-priority-medium: #fbbf24;
+    --new-priority-low: #60a5fa;
+    --new-gray: #94a3b8;
+    --new-input-text: #94a3b8;
+    --new-modal-custom: #020617;
+    --new-box-hover: #1e293b;
+    --new-table-border: #1e293b;
+    --new-table-header: #131c31;
+    --new-table-text: #94a3b8;
+    --new-table-text-focused: #a5b4fc;
+    /* Semantic up/down metric colors — AA tuned for dark surfaces. */
+    --positive: #4ade80;
+    --negative: #f87171;
+    --heading-accent: #818cf8;
+    --heading-h1: #f8fafc;
+    --new-small-strips: #0f172a;
+    --new-big-strips: #131c31;
+    --new-col-color: #1e293b;
+    --new-menu-dots: #64748b;
+    --new-menu-hover: #f8fafc;
+    --menu-shadow: 0 12px 32px 0 rgba(2, 6, 23, 0.55);
+    --popup-color: rgba(15, 23, 42, 0.55);
+    --border-preview: #1e293b;
+    --preview-box-shadow: none;
+    --linkedin-border: #2e3438;
+    --linkedin-bg: #1b1f23;
+    --linkedin-text: #c6c7c8;
+    --facebook-bg: #242526;
+    --facebook-bg-comment: #333334;
+    --instagram-bg: #0b1014;
+    --tiktok-item-bg: #2a2a2a;
+    --tiktok-item-icon-bg: #fff;
+    --youtube-bg: #0f0f0f;
+    --youtube-button: #f1f1f1;
+    --youtube-action-color: #272727;
+    --youtube-svg-border: #a0a0a0;
+  }
+  .light {
+    --new-back-drop: #0f172a;
+    --new-settings: #f1f5f9;
+    --new-sep: #cbd5e1;
+    --new-border: #e2e8f0;
+    --new-bgColor: #f8fafc;
+    --new-bgColorInner: #ffffff;
+    --studio-bg: #eef2ff;
+    --studio-border: #c7d2fe;
+    --new-bgLineColor: #e2e8f0;
+    --new-textItemFocused: #3730a3;
+    --new-textItemBlur: #64748b;
+    --new-boxFocused: #eef2ff;
+    --new-textColor: 15 23 42;
+    --new-blockSeparator: #e2e8f0;
+    --new-btn-simple: #f1f5f9;
+    --new-btn-text: #0f172a;
+    --new-btn-primary: #4f46e5;
+    --new-btn-primary-hover: #4338ca;
+    /* Accessible Indigo-700 accent for tinted chips in light mode (AA > 5.8:1). */
+    --new-btn-primary-accent: #4338ca;
+    /* Accessible deep red for light surfaces and danger chips. */
+    --new-danger-text: #b91c1c;
+    --new-ai-btn: #7c3aed;
+    --new-ai-accent: #6d28d9;
+    --new-promo: #7c3aed;
+    --new-badge: #dc2626;
+    --new-priority-high: #dc2626;
+    --new-priority-medium: #d97706;
+    --new-priority-low: #2563eb;
+    --new-gray: #64748b;
+    --new-input-text: #64748b;
+    --new-modal-custom: transparent;
+    --new-box-hover: #f1f5f9;
+    --new-table-border: #e2e8f0;
+    --new-table-header: #f8fafc;
+    --new-table-text: #64748b;
+    --new-table-text-focused: #4338ca;
+    /* Semantic metric colors — AA tuned on light surfaces & tinted chips. */
+    --positive: #15803d;
+    --negative: #dc2626;
+    --heading-accent: #4338ca;
+    --heading-h1: #0f172a;
+    --new-small-strips: #0f172a;
+    --new-big-strips: #f8fafc;
+    --new-col-color: #f1f5f9;
+    --new-menu-dots: #64748b;
+    --new-menu-hover: #0f172a;
+    --menu-shadow: 0 10px 30px -6px rgba(15, 23, 42, 0.12),
+      0 4px 12px -2px rgba(15, 23, 42, 0.06);
+    --popup-color: rgba(15, 23, 42, 0.16);
+    --border-preview: #e2e8f0;
+    --preview-box-shadow: 0 16px 40px -12px rgba(15, 23, 42, 0.08);
+    --linkedin-border: #e9e5df;
+    --linkedin-bg: #fff;
+    --linkedin-text: #707070;
+    --facebook-bg: #fff;
+    --facebook-bg-comment: #f6f6f6;
+    --instagram-bg: #fff;
+    --tiktok-item-bg: #eef1f0;
+    --tiktok-item-icon-bg: #454645;
+    --youtube-bg: #fff;
+    --youtube-button: #000;
+    --youtube-action-color: #f1f1f1;
+    --youtube-svg-border: #1a1a1a;
+  }
+}
+
+:root {
+  --chart-1: #4f46e5;
+  --chart-2: #16a34a;
+  --chart-3: #7c3aed;
+  --chart-4: #dc2626;
+  --chart-5: #d97706;
+  --chart-6: #2563eb;
+  --chart-7: #0891b2;
+  --chart-8: #ec4899;
+  --chart-muted: #64748b;
+  --positive: #16a34a;
+  --negative: #dc2626;
+}

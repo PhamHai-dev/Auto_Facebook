@@ -1,0 +1,304 @@
+---
+name: Designer Browser
+
+# Path-filtered checks must remain optional in branch protection.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/frontend/src/components/media-tools/designer/**'
+      - 'apps/frontend/src/components/settings/brand/**'
+      - 'apps/backend/src/api/routes/design.controller*'
+      - 'apps/frontend/src/app/(app)/(site)/brands/**'
+      - 'apps/backend/src/api/routes/brands.controller.ts'
+      - 'apps/backend/src/api/routes/ai-user.controller.ts'
+      - 'libraries/**'
+      - 'e2e/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/designer-browser.yml'
+  merge_group:
+  pull_request:
+    paths:
+      - 'apps/frontend/src/components/media-tools/designer/**'
+      - 'apps/frontend/src/components/settings/brand/**'
+      - 'apps/backend/src/api/routes/design.controller*'
+      - 'apps/frontend/src/app/(app)/(site)/brands/**'
+      - 'apps/backend/src/api/routes/brands.controller.ts'
+      - 'apps/backend/src/api/routes/ai-user.controller.ts'
+      - 'libraries/**'
+      - 'e2e/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/designer-browser.yml'
+
+jobs:
+  frontend-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Use Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.19.0'
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+
+      - name: Get pnpm store directory
+        shell: bash
+        run: echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
+
+      - name: Setup pnpm cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml', 'e2e/pnpm-lock.yaml') }}
+          restore-keys: ${{ runner.os }}-pnpm-
+
+      - name: Install native dependencies for node-canvas
+        run: |
+          ok=0
+          for i in 1 2; do
+            if [ "$i" = "2" ]; then
+              echo "::warning::default mirror failed; switching apt sources to archive.ubuntu.com"
+              echo 'http://archive.ubuntu.com/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt
+              sudo sed -i 's|azure\.archive\.ubuntu\.com|archive.ubuntu.com|g' \
+                /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true
+            fi
+            if timeout 300 sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::https::Timeout=25 -o Acquire::Retries=1 update \
+              && timeout 900 sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::https::Timeout=25 -o Acquire::Retries=1 install -y \
+                libcairo2-dev libjpeg-dev libpango1.0-dev libgif-dev build-essential g++ libpixman-1-dev; then
+              ok=1; break
+            fi
+            echo "::warning::apt attempt $i failed or stalled"
+          done
+          if [ "$ok" != 1 ]; then
+            echo "::error::apt-get failed on both mirrors"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build production frontend
+        run: pnpm run build:frontend
+        env:
+          NEXT_PUBLIC_BACKEND_URL: https://api.postmill.ai
+          NEXT_TELEMETRY_DISABLED: '1'
+
+      - name: Upload production frontend build
+        uses: actions/upload-artifact@v7
+        with:
+          name: designer-frontend-build-${{ github.sha }}
+          path: |
+            apps/frontend/.next
+            !apps/frontend/.next/cache
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  production-export:
+    needs: frontend-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Use Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.19.0'
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+
+      - name: Get pnpm store directory
+        shell: bash
+        run: echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
+
+      - name: Setup pnpm cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml', 'e2e/pnpm-lock.yaml') }}
+          restore-keys: ${{ runner.os }}-pnpm-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download production frontend build
+        uses: actions/download-artifact@v8
+        with:
+          name: designer-frontend-build-${{ github.sha }}
+          path: apps/frontend/.next
+
+      - name: Install Playwright dependencies
+        run: pnpm --dir e2e install --ignore-workspace --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm --dir e2e exec playwright install --with-deps chromium
+
+      - name: Run production Designer browser specs
+        run: pnpm --dir e2e exec playwright test --config playwright.designer-export-ci.config.ts
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+
+      - name: Upload Playwright failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: designer-browser-results
+          path: e2e/test-results-designer-ci
+          if-no-files-found: ignore
+          retention-days: 7
+
+  production-brand-studio:
+    needs: frontend-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Use Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.19.0'
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+
+      - name: Get pnpm store directory
+        shell: bash
+        run: echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
+
+      - name: Setup pnpm cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml', 'e2e/pnpm-lock.yaml') }}
+          restore-keys: ${{ runner.os }}-pnpm-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download production frontend build
+        uses: actions/download-artifact@v8
+        with:
+          name: designer-frontend-build-${{ github.sha }}
+          path: apps/frontend/.next
+
+      - name: Install E2E dependencies
+        working-directory: e2e
+        run: pnpm install --ignore-workspace --frozen-lockfile
+
+      - name: Install Chromium
+        working-directory: e2e
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run Brand Studio acceptance against the production build
+        working-directory: e2e
+        run: pnpm exec playwright test --config playwright.brand-studio-ci.config.ts
+        env:
+          NEXT_PUBLIC_BACKEND_URL: https://api.postmill.ai
+          NEXT_TELEMETRY_DISABLED: '1'
+
+      - name: Upload Brand Studio failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: brand-studio-e2e-results
+          path: e2e/test-results-brand-studio-ci
+          if-no-files-found: ignore
+          retention-days: 7
+
+  production-editing:
+    needs: frontend-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      NEXT_PUBLIC_BACKEND_URL: https://api.postmill.ai
+      E2E_SKIP_AUTH_SETUP: '1'
+      E2E_BASE: http://127.0.0.1:4201
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Use Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.19.0'
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+
+      - name: Get pnpm store directory
+        shell: bash
+        run: echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
+
+      - name: Setup pnpm cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml', 'e2e/pnpm-lock.yaml') }}
+          restore-keys: ${{ runner.os }}-pnpm-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download production frontend build
+        uses: actions/download-artifact@v8
+        with:
+          name: designer-frontend-build-${{ github.sha }}
+          path: apps/frontend/.next
+
+      - name: Install E2E dependencies
+        working-directory: e2e
+        run: pnpm install --ignore-workspace --frozen-lockfile
+
+      - name: Install Chromium
+        working-directory: e2e
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run Designer editing acceptance against the production build
+        run: |
+          pnpm --filter ./apps/frontend exec next start --hostname 127.0.0.1 --port 4201 > /tmp/designer-editing-next.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..60}; do
+            if curl --fail --silent http://127.0.0.1:4201/ > /dev/null; then
+              break
+            fi
+            if ! kill -0 "$server_pid" 2>/dev/null; then
+              cat /tmp/designer-editing-next.log
+              exit 1
+            fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:4201/ > /dev/null
+          cd e2e
+          pnpm exec playwright test --config playwright.designer-editing.config.ts
+
+      - name: Upload Designer editing failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: designer-editing-e2e-results
+          path: e2e/test-results
+          if-no-files-found: ignore
+          retention-days: 7
